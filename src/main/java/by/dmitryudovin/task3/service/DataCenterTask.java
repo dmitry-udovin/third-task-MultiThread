@@ -1,7 +1,6 @@
 package by.dmitryudovin.task3.service;
 
 import by.dmitryudovin.task3.entity.Server;
-import by.dmitryudovin.task3.entity.Storage;
 import by.dmitryudovin.task3.entity.TaskSpec;
 import by.dmitryudovin.task3.singleton.DataCenterContext;
 import by.dmitryudovin.task3.state.TaskState;
@@ -11,12 +10,15 @@ import by.dmitryudovin.task3.state.impl.LoadingDataState;
 import by.dmitryudovin.task3.state.impl.ProcessingState;
 import by.dmitryudovin.task3.state.impl.SavingResultState;
 import by.dmitryudovin.task3.state.impl.WaitingForServerState;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.concurrent.Callable;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 
 public class DataCenterTask implements Callable<TaskReport> {
+    private static final Logger logger = LogManager.getLogger(DataCenterTask.class);
     private final TaskSpec taskSpec;
 
     private final ReentrantLock stateLock = new ReentrantLock();
@@ -31,6 +33,8 @@ public class DataCenterTask implements Callable<TaskReport> {
         Server server = null;
 
         try {
+            logger.info("Task {} started", taskSpec.getId());
+
             setState(new WaitingForServerState());
 
             server = DataCenterContext.getInstance()
@@ -67,6 +71,7 @@ public class DataCenterTask implements Callable<TaskReport> {
         stateLock.lock();
         try {
             state = newState;
+            logger.info("Task {} -> state {}", taskSpec.getId(), state.name());
         } finally {
             stateLock.unlock();
         }
